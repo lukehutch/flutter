@@ -23,7 +23,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.UiThread;
 import androidx.annotation.VisibleForTesting;
-import com.getkeepsafe.relinker.ReLinker;
 import io.flutter.Log;
 import io.flutter.embedding.engine.FlutterEngine.EngineLifecycleListener;
 import io.flutter.embedding.engine.dart.PlatformMessageHandler;
@@ -145,27 +144,13 @@ public class FlutterJNI {
     if (FlutterJNI.loadLibraryCalled) {
       Log.w(TAG, "FlutterJNI.loadLibrary called more than once");
     }
-    // ReLinker's fallback path works around older loader bugs by copying the library out of the
-    // APK and modifying its file permissions. That is incompatible with the safer dynamic code
-    // loading requirements introduced in Android 17 (API 37), which require libraries loaded via
-    // System.load() to be read-only. On API 37+ the platform loader is used directly and ReLinker
-    // is not needed. See https://github.com/flutter/flutter/issues/184861.
-    if (Build.VERSION.SDK_INT >= API_LEVELS.API_37) {
-      loadFlutterLibraryWithSystemLinker();
-    } else {
-      loadFlutterLibraryWithReLinker(context);
-    }
+    loadFlutterLibrary(context);
     FlutterJNI.loadLibraryCalled = true;
   }
 
   @VisibleForTesting
-  void loadFlutterLibraryWithReLinker(@NonNull Context context) {
-    ReLinker.log(msg -> Log.d(TAG, msg)).loadLibrary(context, "flutter");
-  }
-
-  @VisibleForTesting
-  void loadFlutterLibraryWithSystemLinker() {
-    System.loadLibrary("flutter");
+  void loadFlutterLibrary(@Nullable Context context) {
+    FlutterLibraryLoader.loadLibrary(context);
   }
 
   private static boolean loadLibraryCalled = false;
